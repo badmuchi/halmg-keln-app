@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Хальмг келн — Тренажёр калмыцкого языка</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --ink: #1b1e23;
+      --muted: #5c6370;
+      --accent: #1f5e4b;
+      --accent-soft: #e6f0ec;
+      --border: #dfe3dc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { color: var(--muted); margin: 0 0 18px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .panel.active { display: block; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    input, select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    input { flex: 1; min-width: 200px; }
+    .kbd {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .key-btn {
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .lemma { font-size: 1.2rem; font-weight: 700; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .todo { color: var(--accent); font-weight: 600; margin-top: 4px; }
+    .warn-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fff8e6;
+      border: 1px solid #ecd496;
+      color: #5a4308;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th { background: var(--accent-soft); }
+    .srs-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .rate-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .rate-btn:hover { background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Хальмг келн — Тренажёр</h1>
+    <p class="sub">Пополненный словарь, фразы, проверка 9 падежей и SRS-карточки</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="dict">Словарь и фразы</button>
+      <button class="tab-btn" data-tab="cases">9 падежей</button>
+      <button class="tab-btn" data-tab="srs">SRS-карточки</button>
+    </div>
+
+    <section id="dict" class="panel active">
+      <div class="search-row">
+        <input id="searchInput" type="text" placeholder="Поиск: слово, фраза, перевод, транслит..." />
+        <select id="harmonyFilter">
+          <option value="all">Любой ряд</option>
+          <option value="masculine">Твёрдый ряд (а, о, у, ы)</option>
+          <option value="feminine">Мягкий ряд (э, ә, ө, ү, и)</option>
+        </select>
+      </div>
+      <div class="kbd" id="kalmykKbd"></div>
+      <div id="dictList"></div>
+    </section>
+
+    <section id="cases" class="panel">
+      <div class="search-row">
+        <input id="stemInput" type="text" value="тал" placeholder="Основа существительного (тал, гер, усн, мөрн)" />
+        <select id="declType">
+          <option value="consonant">Согласная основа (тал / гер)</option>
+          <option value="unstable_n">Неустойчивый -н (усн / мөрн)</option>
+          <option value="vowel">Гласная основа + -һ- (ширә / ноха)</option>
+        </select>
+      </div>
+      <div id="harmonyInfo" class="meta"></div>
+      <div class="warn-note">
+        Черновые формы ниже сгенерированы по шаблону для самопроверки — перед закреплением сверяй исключения и чередования по словарю и живой речи.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Падеж</th>
+            <th>Аффикс / правило</th>
+            <th>Черновая форма (требует сверки)</th>
+          </tr>
+        </thead>
+        <tbody id="casesBody"></tbody>
+      </table>
+    </section>
+
+    <section id="srs" class="panel">
+      <div id="srsStats" class="meta"></div>
+      <div id="srsCard" class="card" style="margin-top: 10px;"></div>
+      <div class="srs-actions">
+        <button class="rate-btn" data-rate="again">Снова (1 д)</button>
+        <button class="rate-btn" data-rate="hard">Сложно</button>
+        <button class="rate-btn" data-rate="good">Хорошо</button>
+        <button class="rate-btn" data-rate="easy">Легко</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CORPUS = [
+      {
+        id: "kal-001",
+        lemma: "менд",
+        translit: "mend",
+        todo: "ᡏᡋᠨᡊ",
+        gloss: "приветствие; здоровье; здравствуй",
+        pos: "сущ. / межд.",
+        harmony: "feminine",
+        example: "Менд! Ямаран бәәнәч? — Привет! Как дела / как поживаешь?"
+      },
+      {
+        id: "kal-002",
+        lemma: "тал",
+        translit: "tal",
+        todo: "ᡄᠠᠯ",
+        gloss: "степь; сторона; поле",
+        pos: "сущ.",
+        harmony: "masculine",
+        example: "Өргн тал — Широкая степь."
+      },
+      {
+        id: "kal-003",
+        lemma: "гер",
+        translit: "ger",
+        todo: "ᡎᡋᠷ",
+        gloss: "дом; жилище; юрта",
+        pos: "сущ.",
+        harmony: "feminine",
+        example: "Мана гер — Наш дом."
+      },
+      {
+        id: "kal-004",
+        lemma: "усн",
+        translit: "usn",
+        todo: "ᡇᠰᡇ",
+        gloss: "вода",
+        pos: "сущ.",
+        harmony: "masculine",
+        example: "Цецг ус — Чистая вода."
+      },
+      {
+        id: "kal-005",
+        lemma: "мөрн",
+        translit: "mörn",
+        todo: "ᡏᡈᠷᡇ",
+        gloss: "конь; лошадь",
+        pos: "сущ.",
+        harmony: "feminine",
+        example: "Хурдн мөрн — Быстрый конь."
+      },
+      {
+        id: "kal-006",
+        lemma: "нарн",
+        translit: "narn",
+        todo: "ᡈᠠᠷᡇ",
+        gloss: "солнце",
+        pos: "сущ.",
+        harmony: "masculine",
+        example: "Нарн һарчахнь — Солнце всходит."
+      },
+      {
+        id: "kal-007",
+        lemma: "күн",
+        translit: "kün",
+        todo: "ᡍᡇᠨ",
+        gloss: "человек",
+        pos: "сущ.",
+        harmony: "feminine",
+        example: "Сән күн — Хороший человек."
+      },
+      {
+        id: "kal-008",
+        lemma: "күүндх",
+        translit: "küündkh",
+        todo: "ᡍᡇᡇᠨᡊᡍᡇ",
+        gloss: "говорить; беседовать",
+        pos: "глагол",
+        harmony: "feminine",
+        example: "Хальмгаһар күүндий! — Давайте говорить по-калмыцки!"
+      },
+      {
+        id: "kal-009",
+        lemma: "ханҗанав",
+        translit: "khanjanav",
+        todo: "ᡍᠠᠨᡓᠠᠨᠠᡉ",
+        gloss: "благодарю; спасибо",
+        pos: "фраза / глагол",
+        harmony: "masculine",
+        example: "Ик ханҗанав! — Большое спасибо!"
+      },
+      {
+        id: "kal-010",
+        lemma: "салькн",
+        translit: "salkn",
+        todo: "ᠰᠠᠯᡍᡇ",
+        gloss: "ветер",
+        pos: "сущ.",
+        harmony: "masculine",
+        example: "Салькн үлээнә — Дует ветер."
+      }
+    ];
+
+    const FRONT_VOWELS = new Set(["э", "ә", "ө", "ү", "и", "е", "ё", "ю", "я"]);
+    const BACK_VOWELS = new Set(["а", "о", "у", "ы"]);
+    const VOICELESS = new Set(["п", "т", "к", "ч", "ц", "с", "ш", "щ", "ф", "х"]);
+
+    function normalizeText(str) {
+      return (str || "").trim().toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
+    }
+
+    function detectHarmony(word) {
+      const lower = normalizeText(word);
+      for (let i = lower.length - 1; i >= 0; i--) {
+        const ch = lower[i];
+        if (FRONT_VOWELS.has(ch)) return "feminine";
+        if (BACK_VOWELS.has(ch)) return "masculine";
+      }
+      return "neutral";
+    }
+
+    function declineNineCases(stem, declType) {
+      const clean = (stem || "").trim();
+      if (!clean) return [];
+      const isFront = detectHarmony(clean) === "feminine";
+      const lastChar = clean[clean.length - 1].toLowerCase();
+
+      let base = clean;
+      let genSuffix = isFront ? "ин" : "ын";
+      let datSuffix = VOICELESS.has(lastChar) ? "т" : "д";
+      let accSuffix = isFront ? "иг" : "ыг";
+      let instSuffix = isFront ? "әр" : "ар";
+      let comSuffix = isFront ? "лә" : "ла";
+      let ablSuffix = isFront ? "әс" : "ас";
+      let dirSuffix = isFront ? "үр" : "ур";
+      let posSuffix = "хн";
+
+      if (declType === "unstable_n" && clean.toLowerCase().endsWith("н")) {
+        base = clean.slice(0, -1);
+        datSuffix = "д";
+        posSuffix = clean + "хн";
+      } else if (declType === "vowel") {
+        genSuffix = "һ" + genSuffix;
+        accSuffix = "һ" + accSuffix;
+        instSuffix = "һ" + instSuffix;
+        ablSuffix = "һ" + ablSuffix;
+      }
+
+      return [
+        ["1. Нерәдгч (Именительный)", "основа", clean],
+        ["2. Төргч (Родительный)", "-" + genSuffix, (declType === "unstable_n" ? base : clean) + genSuffix],
+        ["3. Өггч (Дательный)", "-" + datSuffix, (declType === "unstable_n" ? base : clean) + datSuffix],
+        ["4. Гемнгч (Винительный)", "-" + accSuffix, (declType === "unstable_n" ? base : clean) + accSuffix],
+        ["5. Бүрдәгч (Творительный)", "-" + instSuffix, (declType === "unstable_n" ? base : clean) + instSuffix],
+        ["6. Ниилүлгч (Совместный)", "-" + comSuffix, (declType === "unstable_n" ? base : clean) + comSuffix],
+        ["7. Хамцулгч (Исходный)", "-" + ablSuffix, (declType === "unstable_n" ? base : clean) + ablSuffix],
+        ["8. Һаргч (Направительный)", "-" + dirSuffix, (declType === "unstable_n" ? base : clean) + dirSuffix],
+        ["9. Залгч (Притяжательный)", declType === "unstable_n" ? "основа + -хн" : "-хн", declType === "unstable_n" ? posSuffix : clean + posSuffix]
+      ];
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const harmonyFilter = document.getElementById("harmonyFilter");
+    const kbd = document.getElementById("kalmykKbd");
+    ["ә", "ө", "ү", "ң", "һ", "җ"].forEach((ch) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "key-btn";
+      b.textContent = ch;
+      b.addEventListener("click", () => {
+        searchInput.value += ch;
+        renderDict();
+      });
+      kbd.appendChild(b);
+    });
+
+    function renderDict() {
+      const q = normalizeText(searchInput.value);
+      const h = harmonyFilter.value;
+      const list = document.getElementById("dictList");
+      const filtered = CORPUS.filter((item) => {
+        if (h !== "all" && item.harmony !== h) return false;
+        if (!q) return true;
+        return (
+          normalizeText(item.lemma).includes(q) ||
+          normalizeText(item.gloss).includes(q) ||
+          normalizeText(item.translit).includes(q) ||
+          normalizeText(item.example).includes(q)
+        );
+      });
+
+      list.innerHTML = filtered.length
+        ? filtered.map((item) => `
+            <div class="card">
+              <div class="lemma">${item.lemma} <span class="meta">[${item.translit}] • ${item.pos}</span></div>
+              <div>${item.gloss}</div>
+              <div class="todo">Тодо бичг: ${item.todo}</div>
+              <div class="meta" style="margin-top: 6px;">${item.example}</div>
+            </div>
+          `).join("")
+        : '<div class="meta">Ничего не найдено</div>';
+    }
+
+    searchInput.addEventListener("input", renderDict);
+    harmonyFilter.addEventListener("change", renderDict);
+    renderDict();
+
+    const stemInput = document.getElementById("stemInput");
+    const declType = document.getElementById("declType");
+    function renderCases() {
+      const stem = stemInput.value;
+      const group = detectHarmony(stem);
+      const label = group === "feminine"
+        ? "Мягкий ряд гласных (передний ряд)"
+        : group === "masculine"
+          ? "Твёрдый ряд гласных (задний ряд)"
+          : "Нейтральный / не определён";
+      document.getElementById("harmonyInfo").textContent = `Сингармонизм: ${label}`;
+      const rows = declineNineCases(stem, declType.value);
+      document.getElementById("casesBody").innerHTML = rows.map(
+        ([cName, suffix, form]) => `<tr><td>${cName}</td><td>${suffix}</td><td><strong>${form}</strong></td></tr>`
+      ).join("");
+    }
+    stemInput.addEventListener("input", renderCases);
+    declType.addEventListener("change", renderCases);
+    renderCases();
+
+    const STORAGE_KEY = "kalmyk_srs_v1";
+    let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let srsIndex = 0;
+
+    function getCardProgress(id) {
+      return progress[id] || { reps: 0, interval: 1, ease: 2.5 };
+    }
+
+    function renderSrs() {
+      const card = CORPUS[srsIndex % CORPUS.length];
+      const p = getCardProgress(card.id);
+      document.getElementById("srsStats").textContent =
+        `Карточка ${(srsIndex % CORPUS.length) + 1} из ${CORPUS.length} • Повторений: ${p.reps} • Интервал: ${p.interval} дн.`;
+      document.getElementById("srsCard").innerHTML = `
+        <div class="lemma">${card.lemma} <span class="meta">[${card.translit}]</span></div>
+        <div style="margin-top: 6px;"><strong>Перевод:</strong> ${card.gloss}</div>
+        <div class="todo">Тодо бичг: ${card.todo}</div>
+        <div class="meta" style="margin-top: 6px;">${card.example}</div>
+      `;
+    }
+
+    document.querySelectorAll(".rate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = CORPUS[srsIndex % CORPUS.length];
+        const p = getCardProgress(card.id);
+        const r = btn.dataset.rate;
+        let reps = p.reps;
+        let interval = p.interval;
+        let ease = p.ease;
+
+        if (r === "again") {
+          reps = 0;
+          interval = 1;
+          ease = Math.max(1.3, ease - 0.2);
+        } else if (r === "hard") {
+          reps = reps === 0 ? 1 : reps;
+          interval = Math.max(1, Math.round(interval * 1.2));
+          ease = Math.max(1.3, ease - 0.15);
+        } else if (r === "good") {
+          interval = reps === 0 ? 1 : reps === 1 ? 6 : Math.round(interval * ease);
+          reps += 1;
+        } else if (r === "easy") {
+          interval = reps === 0 ? 4 : Math.round(interval * ease * 1.3);
+          reps += 1;
+          ease = Math.min(3.0, ease + 0.1);
+        }
+
+        progress[card.id] = { reps, interval, ease };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        srsIndex += 1;
+        renderSrs();
+      });
+    });
+
+    renderSrs();
+  </script>
+</body>
+</html>
