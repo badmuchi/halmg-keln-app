@@ -1,0 +1,26 @@
+[
+{
+"id": "kal-001",
+"lemmaCyrillic": "менд",
+"latinTranslit": "mend",
+"russianGloss": "приветствие; здоровье; здравствуй",
+"englishGloss": "greeting; health; hello",
+"pos": "noun / interj.",
+"harmony": "feminine",
+"todoBichig": "ᡏᡋᠨᡊ",
+"exampleRu": "Менд! Ямаран бәәнәч? — Привет! Как дела?",
+"exampleEn": "Менд! Ямаран бәәнәч? — Hello! How are you?"
+},
+{
+"id": "kal-002",
+"lemmaCyrillic": "тал",
+"latinTranslit": "tal",
+"russianGloss": "степь; сторона; поле",
+"englishGloss": "steppe; side; field",
+"pos": "noun",
+"harmony": "masculine",
+"todoBichig": "ᡄᠠᠯ",
+"exampleRu": "Өргн тал — Широкая степь.",
+"exampleEn": "Өргн тал — Wide steppe."
+}
+]
